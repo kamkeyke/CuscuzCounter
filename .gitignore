@@ -1,0 +1,42 @@
+# Build
+bin/
+obj/
+[Bb]uild/
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+
+# Visual Studio / VS Code
+.vs/
+.vscode/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Rider
+.idea/
+
+# .NET
+project.lock.json
+project.fragment.lock.json
+artifacts/
+
+# Secrets e configurações locais
+secrets.json
+appsettings.Development.json
+.env
+.env.*
+
+# Bancos locais
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# Sistema operacional
+.DS_Store
+Thumbs.db
+desktop.ini
