@@ -115,7 +115,14 @@ class CussGroup(app_commands.Group):
             )
             return
 
-        added = await self._cuss_word_service.add(interaction.guild_id, palavra)
+        guild_id = interaction.guild_id
+        if guild_id is None:
+            await interaction.response.send_message(
+                "Este comando só pode ser usado em um servidor.", ephemeral=True
+            )
+            return
+
+        added = await self._cuss_word_service.add(guild_id, palavra)
 
         if not added:
             await interaction.response.send_message(
@@ -133,7 +140,14 @@ class CussGroup(app_commands.Group):
     @app_commands.describe(palavra="A palavra a ser removida do vocabulário.")
     @app_commands.checks.has_permissions(manage_guild=True)
     async def remove(self, interaction: discord.Interaction, palavra: str) -> None:
-        result = await self._cuss_word_service.remove(interaction.guild_id, palavra)
+        guild_id = interaction.guild_id
+        if guild_id is None:
+            await interaction.response.send_message(
+                "Este comando só pode ser usado em um servidor.", ephemeral=True
+            )
+            return
+
+        result = await self._cuss_word_service.remove(guild_id, palavra)
 
         match result:
             case CussWordRemovalResult.NOT_FOUND:
@@ -145,12 +159,19 @@ class CussGroup(app_commands.Group):
             case _:
                 response = "Ocorreu um erro inesperado."
 
-        await interaction.response.send_message(response, ephemeral=True)
+        await interaction.response.send_message(response, ephemeral=False)
 
     @app_commands.command(name="list", description="Lista as palavras ativas do vocabulário.")
     @app_commands.checks.has_permissions(manage_guild=True)
     async def list_words(self, interaction: discord.Interaction) -> None:
-        words = await self._cuss_word_service.get_all(interaction.guild_id)
+        guild_id = interaction.guild_id
+        if guild_id is None:
+            await interaction.response.send_message(
+                "Este comando só pode ser usado em um servidor.", ephemeral=True
+            )
+            return
+
+        words = await self._cuss_word_service.get_all(guild_id)
 
         if not words:
             await interaction.response.send_message("O vocabulário está vazio.", ephemeral=True)
@@ -177,10 +198,22 @@ class CussGroup(app_commands.Group):
     async def rescan(
         self, interaction: discord.Interaction, limpar_desativados: bool = False
     ) -> None:
-        await interaction.response.defer(ephemeral=False)
-
         guild = interaction.guild
         channel = interaction.channel
+        if guild is None:
+            await interaction.response.send_message(
+                "Este comando só pode ser usado em um servidor.", ephemeral=True
+            )
+            return
+        if not isinstance(channel, discord.abc.Messageable):
+            await interaction.response.send_message(
+                "Este comando precisa ser usado em um canal que aceite mensagens.",
+                ephemeral=True,
+            )
+            return
+
+        await interaction.response.defer(ephemeral=False)
+
         modo = (
             "limpar ocorrências desativadas"
             if limpar_desativados
