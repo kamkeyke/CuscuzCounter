@@ -7,7 +7,7 @@ import discord
 from discord import app_commands
 
 from .commands import CussGroup, PageButton
-from .config import get_database_path, load_token
+from .config import get_database_url, load_token
 from .data import Database, seed_guild
 from .detectors.cuss_detector import CussDetector
 from .services import (
@@ -177,5 +177,5 @@ class CuscuzBot(discord.Client):
 
 def run() -> None:
     token = load_token()
-    bot = CuscuzBot(Database(get_database_path()))
+    bot = CuscuzBot(Database(get_database_url()))
     bot.run(token)

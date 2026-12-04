@@ -1,7 +1,6 @@
 from __future__ import annotations
 
-import re
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING
 
 import discord
 
@@ -12,7 +11,7 @@ if TYPE_CHECKING:
 
 
 class PageButton(
-    discord.ui.DynamicItem[discord.ui.Button[discord.ui.LayoutView]],
+    discord.ui.DynamicItem[discord.ui.Button],
     template=r"cuss:page:(?P<kind>[^,]+),(?P<escopo>[^,]+),(?P<target>[^,]+),(?P<page>[^,]+)",
 ):
     """Botão de paginação persistente (sobrevive a reinícios do bot).
@@ -49,11 +48,10 @@ class PageButton(
     async def from_custom_id(
         cls,
         interaction: discord.Interaction,
-        item: discord.ui.Item[Any],
-        match: re.Match[str],
+        item: discord.ui.Button,
+        match,
         /,
     ) -> PageButton:
-        del interaction, item
         return cls(match["kind"], match["escopo"], match["target"], match["page"])
 
     async def callback(self, interaction: discord.Interaction) -> None:  # type: ignore[override]
@@ -150,30 +148,23 @@ def build_page_view(
     view = discord.ui.LayoutView(timeout=None)
 
     if total_pages > 1:
-        # DynamicItem is typed for both View variants; these buttons belong to this LayoutView.
         container.add_item(
             discord.ui.ActionRow(
-                cast(
-                    discord.ui.Item[discord.ui.LayoutView],
-                    PageButton(
-                        kind,
-                        escopo,
-                        target_id,
-                        page - 1,
-                        label="◀ Anterior",
-                        disabled=page <= 0,
-                    ),
+                PageButton(
+                    kind,
+                    escopo,
+                    target_id,
+                    page - 1,
+                    label="◀ Anterior",
+                    disabled=page <= 0,
                 ),
-                cast(
-                    discord.ui.Item[discord.ui.LayoutView],
-                    PageButton(
-                        kind,
-                        escopo,
-                        target_id,
-                        page + 1,
-                        label="Próxima ▶",
-                        disabled=page >= total_pages - 1,
-                    ),
+                PageButton(
+                    kind,
+                    escopo,
+                    target_id,
+                    page + 1,
+                    label="Próxima ▶",
+                    disabled=page >= total_pages - 1,
                 ),
             )
         )

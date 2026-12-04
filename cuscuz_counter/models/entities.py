@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from sqlalchemy import BigInteger, Boolean, ForeignKey, Index, Integer, String, Text
+from sqlalchemy import BigInteger, Boolean, DateTime, ForeignKey, Index, Integer, String, Text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 from sqlalchemy.types import TypeDecorator
 
@@ -11,27 +11,35 @@ class Base(DeclarativeBase):
     pass
 
 
-class EfDateTime(TypeDecorator[datetime]):
-    """DateTime UTC (naive) guardado como TEXT no formato do EF Core.
+class UtcDateTime(TypeDecorator[datetime]):
+    """DateTime UTC (naive) que funciona nos dois bancos suportados.
 
-    O EF grava `yyyy-MM-dd HH:mm:ss.fffffff` (7 casas), que o parser padrão
-    do SQLAlchemy nem sempre aceita. Assim o mesmo `cuscuz.db` funciona nos
-    dois lados.
+    - SQLite: guarda TEXT no formato do EF Core (`yyyy-MM-dd HH:mm:ss.fffffff`,
+      7 casas), que o parser padrão do SQLAlchemy nem sempre aceita. Assim o
+      mesmo `cuscuz.db` funciona no bot em C# e neste.
+    - PostgreSQL: coluna `TIMESTAMP` normal (sem fuso, sempre UTC).
     """
 
-    impl = Text
+    impl = DateTime
     cache_ok = True
 
-    def process_bind_param(self, value: datetime | None, dialect) -> str | None:
+    def load_dialect_impl(self, dialect):
+        if dialect.name == "sqlite":
+            return dialect.type_descriptor(Text())
+        return dialect.type_descriptor(DateTime())
+
+    def process_bind_param(self, value: datetime | None, dialect):
         if value is None:
             return None
         if value.tzinfo is not None:
             value = value.astimezone(timezone.utc).replace(tzinfo=None)
-        return value.strftime("%Y-%m-%d %H:%M:%S.%f") + "0"
+        if dialect.name == "sqlite":
+            return value.strftime("%Y-%m-%d %H:%M:%S.%f") + "0"
+        return value
 
-    def process_result_value(self, value: str | None, dialect) -> datetime | None:
-        if value is None:
-            return None
+    def process_result_value(self, value, dialect) -> datetime | None:
+        if value is None or isinstance(value, datetime):
+            return value
         date_part, _, fraction = value.partition(".")
         result = datetime.strptime(date_part, "%Y-%m-%d %H:%M:%S")
         if fraction:
@@ -64,7 +72,7 @@ class TrackedMessage(Base):
     # ID do canal
     channel_id: Mapped[int] = mapped_column("ChannelId", BigInteger, nullable=False)
     # Data e hora da mensagem (UTC)
-    timestamp: Mapped[datetime] = mapped_column("Timestamp", EfDateTime, nullable=False)
+    timestamp: Mapped[datetime] = mapped_column("Timestamp", UtcDateTime, nullable=False)
 
     # Ocorrências encontradas nessa mensagem
     occurrences: Mapped[list[CussOccurrence]] = relationship(

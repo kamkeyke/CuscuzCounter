@@ -21,9 +21,18 @@ def load_token() -> str:
     return token
 
 
-def get_database_path() -> Path:
-    """Mesmo local do C#: `cuscuz.db` na raiz do projeto (ou CUSCUZ_DB_PATH)."""
+def get_database_url() -> str:
+    """URL do banco.
+
+    - `DATABASE_URL` definida (ex.: a connection string do Neon) -> PostgreSQL.
+    - Caso contrário -> SQLite local (`cuscuz.db` ou `CUSCUZ_DB_PATH`), como no C#.
+    """
+    load_dotenv(PROJECT_ROOT / ".env")
+
+    url = os.getenv("DATABASE_URL")
+    if url:
+        return url
+
     custom = os.getenv("CUSCUZ_DB_PATH")
-    if custom:
-        return Path(custom).expanduser().resolve()
-    return PROJECT_ROOT / "cuscuz.db"
+    path = Path(custom).expanduser().resolve() if custom else PROJECT_ROOT / "cuscuz.db"
+    return f"sqlite+aiosqlite:///{path.as_posix()}"
